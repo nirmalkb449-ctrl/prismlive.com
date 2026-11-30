@@ -89,10 +89,17 @@
         </form>
       </div>
       <div class="grid">
-        {% for p in user_photos %}
-          <img src="{{ p.photo if p.photo.startswith(('http://', 'https://', '/')) else '/static/uploads/' ~ p.photo }}" alt="photo" loading="lazy">
-        {% endfor %}
-      </div>
+  {% for p in user_photos %}
+  <div style="text-align:center;">
+    <img src="{{ p.photo if p.photo.startswith(('http://', 'https://', '/')) else '/static/uploads/' ~ p.photo }}" alt="photo" loading="lazy" style="width:100%; border-radius:10px;">
+    
+    <form action="/delete-photo" method="POST" onsubmit="return confirm('Ithu photo remove cheyyano?')">
+      <input type="hidden" name="photo" value="{{ p.photo }}">
+      <button type="submit" style="margin-top:8px; background:#ff3b30; color:white; border:none; padding:8px 16px; border-radius:8px; cursor:pointer; width:100%;">Remove</button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
     {% else %}
       <div class="no-post">
         <p>🖼️</p>
