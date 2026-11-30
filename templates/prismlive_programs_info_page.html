@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>My Programs</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif;}
+body{background:#f5f7ff;}
+.top-bar{
+  background: linear-gradient(100deg, #084381 0%, #1760a5 45%, #1976d2 100%);
+  color:white; padding:30px 20px; text-align:center;
+}
+.top-bar a{color:white;text-decoration:none;float:left;}
+.top-bar h1{margin:0;font-size:32px;}
+.top-bar p{margin-top:6px;opacity:0.9;}
+.cards-container{display:flex;flex-wrap:wrap;gap:20px;justify-content:center;padding:30px 20px;}
+.program-card{background:white;width:320px;border-radius:16px;overflow:hidden;box-shadow:0 4px 15px rgba(0,0,0,0.08);}
+.program-card img{width:100%;height:180px;object-fit:cover;display:block;}
+.card-body{padding:18px;}
+.card-body h3{color:#084381;font-size:20px;margin:0;}
+.card-body .sub-title{color:#666;font-size:14px;margin-top:6px;}
+.card-actions{display:flex;gap:10px;margin-top:16px;}
+.btn-edit{flex:1;text-align:center;background:#e8f1fc;color:#084381;padding:10px;border-radius:30px;text-decoration:none;font-weight:bold;}
+.btn-continue{flex:1;text-align:center;background:linear-gradient(100deg,#084381,#1976d2);color:white;padding:10px;border-radius:30px;text-decoration:none;font-weight:bold;}
+.empty-text{text-align:center;color:#084381;margin:30px;}
+.add-section{text-align:center;padding-bottom:40px;}
+.btn-add{display:inline-block;background:linear-gradient(100deg,#084381,#1976d2);color:white;padding:14px 35px;border-radius:30px;text-decoration:none;font-size:18px;font-weight:bold;}
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <a href="prismlive_program_page.html">← Back</a>
+  <h1>My Programs</h1>
+  <!-- <p> </p> -->
+</div>
+
+<div class="cards-container">
+  <!-- Register cheytha programs -->
+  <div class="program-card">
+    <img src="/static/images/acting.jpg">
+    <div class="card-body">
+      <h3>Creative Tech - 04</h3>
+      <p class="sub-title">Creative Tech</p>
+      <div class="card-actions">
+        <a href="#" class="btn-edit" onclick="openEdit('Creative Tech'); return false;">✏️ Edit</a>
+        <a href="#" class="btn-edit" onclick="deleteCard('Creative Tech'); return false;" style="background:#ffebeb; color:#d32f2f;">🗑️ Delete</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="add-section">
+  <a href="#" class="btn-add">+ Add Program</a>
+</div>
+
+<!-- Popup - Programs List -->
+<div id="addPopup" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); justify-content:center; align-items:center; z-index:100;">
+  <div style="background:white; width:350px; border-radius:16px; padding:20px;">
+    <h3 style="color:#084381; margin-bottom:15px;">Add Program</h3>
+    <div id="programList"></div>
+    <button onclick="closePopup()" style="width:100%; margin-top:15px; padding:10px; border:none; background:#eee; border-radius:20px; cursor:pointer;">Close</button>
+  </div>
+</div>
+
+<!-- Edit Popup -->
+<div id="editPopup" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); justify-content:center; align-items:center; z-index:101;">
+  <div style="background:white; width:350px; border-radius:16px; padding:20px;">
+    <h3 style="color:#084381; margin-bottom:15px;">Edit</h3>
+    <input type="hidden" id="editName">
+    <label style="font-size:13px; color:#666;">Title</label>
+    <input id="editTitle" style="width:100%; padding:10px; margin:5px 0 12px 0; border:1px solid #ddd; border-radius:10px; box-sizing:border-box;">
+    <label style="font-size:13px; color:#666;">Photo</label>
+    <img id="editPreview" src="" style="width:100%; height:150px; object-fit:cover; border-radius:10px; margin:5px 0; display:block; background:#f0f0f0;">
+    <label for="editFile" style="display:block; text-align:center; padding:12px; background:#e8f1fc; color:#084381; border-radius:20px; cursor:pointer; font-weight:bold; margin:5px 0 12px 0;">📷 Gallery / Files </label>
+    <input type="file" id="editFile" accept="image/*" style="display:none;">
+    <button onclick="saveEdit()" style="width:100%; padding:12px; border:none; background:linear-gradient(100deg,#084381,#1976d2); color:white; border-radius:20px; cursor:pointer; font-weight:bold;">Save Changes</button>
+    <!-- <button onclick="deleteProgram()" style="width:100%; padding:12px; margin-top:8px; border:none; background:#ffebeb; color:#d32f2f; border-radius:20px; cursor:pointer; font-weight:bold;">🗑️ Remove Program</button> -->
+    <button onclick="closeEdit()" style="width:100%; padding:10px; margin-top:8px; border:none; background:#eee; border-radius:20px; cursor:pointer;">Cancel</button>
+  </div>
+</div>
+
+<script>
+
+const ALL_PROGRAMS = [
+  { name: "Creative Tech", title: "Creative Tech - 04", img: "/static/images/acting.jpg" },
+  { name: "Music and Voice", title: "Music & Voice - 05", img: "/static/images/writing.jpg" },
+  { name: "Digital Production", title: "Digital Production - 06", img: "/static/images/production.jpg" },
+  { name: "Acting", title: "Acting - 01", img: "/static/images/acting.jpg" },
+  { name: "Writing", title: "Writing - 02", img: "/static/images/writing.jpg" },
+];
+
+const CURRENT_USER = "{{ session.get('user_id', 'guest') }}";
+const STORAGE_KEY = 'myPrograms_' + CURRENT_USER;
+const EDITED_KEY = 'editedPrograms_' + CURRENT_USER;
+let myPrograms = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+
+
+function renderCards(){
+  const container = document.querySelector('.cards-container');
+  
+  ALL_PROGRAMS.forEach(p => {
+    if(myPrograms.includes(p.name) && !document.getElementById('card-'+p.name)){
+      let div = document.createElement('div');
+      div.className = 'program-card';
+      div.id = 'card-'+p.name;
+      div.innerHTML = `
+        <img src="${p.img}">
+        <div class="card-body">
+          <h3>${p.title}</h3>
+          <p class="sub-title">${p.name}</p>
+          <div class="card-actions">
+            <a href="#" class="btn-edit" onclick="openEdit('${p.name}'); return false;">✏️ Edit</a>
+            <a href="#" class="btn-edit" onclick="deleteCard('${p.name}'); return false;" style="background:#ffebeb; color:#d32f2f;">🗑️ Delete</a>
+          </div>
+        </div>`;
+      container.appendChild(div);
+    }
+  });
+}
+
+// --- EDIT FUNCTION ---
+let tempNewImage = "";
+function openEdit(name){
+  tempNewImage = "";
+  let prog = ALL_PROGRAMS.find(p => p.name === name);
+  let saved = JSON.parse(localStorage.getItem(EDITED_KEY) || '{}');
+  if(saved[name]) prog = saved[name];
+  document.getElementById('editName').value = name;
+  document.getElementById('editTitle').value = prog.title;
+  document.getElementById('editPreview').src = prog.img;
+  document.getElementById('editFile').value = "";
+  document.getElementById('editPopup').style.display = 'flex';
+}
+function closeEdit(){
+  document.getElementById('editPopup').style.display = 'none';
+}
+document.getElementById('editFile')?.addEventListener('change', function(e){
+  let file = e.target.files[0];
+  if(!file) return;
+  let reader = new FileReader();
+  reader.onload = function(ev){
+    tempNewImage = ev.target.result;
+    document.getElementById('editPreview').src = tempNewImage;
+  };
+  reader.readAsDataURL(file);
+});
+function saveEdit(){
+  let name = document.getElementById('editName').value;
+  let newTitle = document.getElementById('editTitle').value;
+
+  let saved = JSON.parse(localStorage.getItem(EDITED_KEY) || '{}');
+  let oldImg = saved[name] ? saved[name].img : "";
+  // Use new image if selected, otherwise keep old image
+  let finalImg = (typeof tempNewImage !== 'undefined' && tempNewImage !== "") ? tempNewImage : oldImg;
+
+  saved[name] = { name: name, title: newTitle, img: finalImg };
+  localStorage.setItem('editedPrograms', JSON.stringify(saved));
+
+  closeEdit();
+  // Update card without reload
+  applySavedEdits();
+}
+
+function applySavedEdits(){
+let saved = JSON.parse(localStorage.getItem(EDITED_KEY) || '{}');
+  // Check all cards on page
+  document.querySelectorAll('.program-card, .card').forEach(card => {
+    let titleEl = card.querySelector('h3, h2, .program-title');
+    if(!titleEl) return;
+    // Find matching saved program for this card
+    for(let key in saved){
+      if(titleEl.textContent.includes(key) || titleEl.textContent.includes(saved[key].title) || card.innerHTML.includes(key)){
+        titleEl.textContent = saved[key].title;
+        if(saved[key].img){
+          let img = card.querySelector('img');
+          if(img) img.src = saved[key].img;
+        }
+      }
+    }
+  });
+}
+
+// Apply saved edits when page loads
+applySavedEdits();
+
+// Deleted hardcoded cards hide cheyyan
+let deletedPrograms = JSON.parse(localStorage.getItem('deletedPrograms') || '[]');
+document.querySelectorAll('.program-card').forEach(card => {
+  let cardName = card.querySelector('h3') ? card.querySelector('h3').textContent.split(' - ')[0].trim() : '';
+  if(deletedPrograms.includes(cardName)) card.remove();
+});
+
+function deleteProgram(){
+  let name = document.getElementById('editName').value;
+  let myPrograms = JSON.parse(localStorage.getItem('myPrograms') || '[]');
+  myPrograms = myPrograms.filter(n => n !== name);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(myPrograms)), JSON.stringify(myPrograms);
+  closeEdit();
+  location.reload();
+}
+
+function deleteCard(name){
+  if(!confirm("Are you sure you want to remove " + name + "? This action cannot be undone.")) return;
+
+  let myPrograms = JSON.parse(localStorage.getItem('myPrograms') || '[]');
+  myPrograms = myPrograms.filter(n => n !== name);
+  localStorage.setItem('myPrograms', JSON.stringify(myPrograms));
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(myPrograms));
+
+  let edited = JSON.parse(localStorage.getItem('editedPrograms') || '{}');
+  delete edited[name];
+  localStorage.setItem('editedPrograms', JSON.stringify(edited));
+
+  // Hardcoded card aanenkil koodi - veendum varathirikkan
+  let deleted = JSON.parse(localStorage.getItem('deletedPrograms') || '[]');
+  if(!deleted.includes(name)){
+    deleted.push(name);
+  }
+  localStorage.setItem('deletedPrograms', JSON.stringify(deleted));
+
+  location.reload();
+}
+
+document.querySelector('.btn-add')?.addEventListener('click', function(e){
+  e.preventDefault();
+  let list = document.getElementById('programList');
+  list.innerHTML = '';
+  ALL_PROGRAMS.forEach(p => {
+    if(!myPrograms.includes(p.name)){
+      list.innerHTML += `<button onclick="addProgram('${p.name}')" style="width:100%; text-align:left; padding:12px; margin:5px 0; border:1px solid #ddd; border-radius:10px; background:white; cursor:pointer;">+ ${p.title}</button>`;
+    }
+  });
+  if(list.innerHTML === '') list.innerHTML = '<p>Ellam add cheythu kazhinju!</p>';
+  document.getElementById('addPopup').style.display = 'flex';
+});
+
+function closePopup(){
+  document.getElementById('addPopup').style.display = 'none';
+}
+
+function addProgram(name){
+  myPrograms.push(name);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(myPrograms)), JSON.stringify(myPrograms);
+  closePopup();
+  renderCards();
+  
+  location.reload();
+}
+
+renderCards();
+</script>
+
+</body>
+</html>

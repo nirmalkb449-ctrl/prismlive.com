@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Add Content | PrismLive</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif}
+body{background:#f0f5ff}
+nav{background:#0e4caf;padding:16px 30px;display:flex;justify-content:space-between;align-items:center}
+nav a{color:#fff;text-decoration:none;margin:0 12px;font-size:14px;font-weight:500}
+.logo{font-size:22px;font-weight:800;color:#fff}.logo span{color:#fcf9f7}
+.wrap{max-width:700px;margin:40px auto;padding:0 20px}
+.card{background:#fff;border-radius:20px;padding:32px;box-shadow:0 10px 30px rgba(10,42,94,.12)}
+.card h1{color:#1551b1;font-size:27px}
+.card p{color:#666;margin:6px 0 20px}
+label{font-size:13px;font-weight:700;color:#154da8;display:block;margin:14px 0 6px}
+input,select,textarea{width:100%;padding:13px 14px;border:1.5px solid #dce4f5;border-radius:12px;font-size:15px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:#1a56a8}
+textarea{height:120px;resize:none}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.preview{margin-top:16px;background:#f7f9ff;border-radius:14px;padding:16px;display:none}
+.preview h3{color:#1951ac}.preview small{color:#5b6b8c}
+.save{width:100%;margin-top:24px;padding:14px;border:none;border-radius:12px;background:#f8c9a0;color:#1b56b4;font-weight:800;font-size:16px;cursor:pointer}
+.back{display:block;text-align:center;margin-top:14px;color:#1952af;text-decoration:none;font-weight:600}
+.msg{background:#e6f7e6;color:#1a6b1a;padding:12px;border-radius:10px;margin-bottom:14px;text-align:center}
+.cat{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.cat label{margin:0}
+.cat input{display:none}
+.cat span{display:inline-block;padding:9px 16px;border-radius:20px;background:#eef2ff;color:#1b5abe;font-size:13px;font-weight:600;cursor:pointer}
+.cat input:checked + span{background:#0e47a1;color:#fff}
+@media(max-width:600px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<nav>
+  <div class="logo">Prism<span>Live</span></div>
+  <div><a href="/">Home</a><a href="/profile">Profile</a><a href="/add-content">Add Content</a><a href="/logout">Logout</a></div>
+</nav>
+<div class="wrap"><div class="card">
+<h1>Add New Content</h1><p>Share your workshop, talent, project or event with PrismLive</p>
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for category, message in messages %}<div class="msg" role="alert">{{ message }}</div>{% endfor %}
+{% endwith %}
+<form method="POST" action="/add-content" oninput="showPreview()">
+  <label>Content Title *</label>
+  <input type="text" name="title" id="title" placeholder="Eg: Creative Writing Workshop" required>
+
+  <label>Category *</label>
+  <div class="cat">
+    <label><input type="radio" name="category" value="Workshop" checked><span>Workshop</span></label>
+    <label><input type="radio" name="category" value="Talent"><span>Talent</span></label>
+    <label><input type="radio" name="category" value="Project"><span>Project</span></label>
+    <label><input type="radio" name="category" value="Event"><span>Event</span></label>
+    <label><input type="radio" name="category" value="Other"><span>Other</span></label>
+  </div>
+
+  <div class="row">
+    <div><label>Upload Photo / Video (Optional)</label><input type="file" name="media" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,video/mp4,video/quicktime,video/webm,video/x-matroska,video/x-msvideo"></div>
+    <div><label>Image URL (Optional)</label><input type="url" name="image_url" placeholder="https://..."></div>
+    <div><label>Link / YouTube / Instagram (Optional)</label><input type="url" name="link" placeholder="https://..."></div>
+  </div>
+
+  <label>Description *</label>
+  <textarea name="description" id="desc" placeholder="Write about your content... What is it? Who is it for? When? Where?" required></textarea>
+
+  <div class="preview" id="preview">
+    <small>PREVIEW</small>
+    <h3 id="pTitle">Title</h3>
+    <p id="pDesc" style="margin:6px 0 0;color:#333"></p>
+  </div>
+
+  <button class="save" type="submit">Publish Content →</button>
+  <a class="back" href="/profile">← Back to Profile</a>
+</form>
+</div></div>
+<script>
+function showPreview(){
+  let t=document.getElementById('title').value;
+  let d=document.getElementById('desc').value;
+  if(t||d){
+    document.getElementById('preview').style.display='block';
+    document.getElementById('pTitle').innerText=t||'Title';
+    document.getElementById('pDesc').innerText=d||'';
+  }
+}
+</script>
+</body>
+</html>

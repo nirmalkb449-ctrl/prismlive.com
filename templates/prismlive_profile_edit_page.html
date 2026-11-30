@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Edit Profile | PrismLive</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif}
+  body{background:#f5f7fb;color:#111}
+  /* 🔵 BLUE NAVBAR - Back mathram */
+  .navbar{background:#1239b9;background:linear-gradient(90deg,#1239b9,#1a56db);color:#fff;padding:16px 30px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100}
+  .navbar .logo{font-size:24px;font-weight:900;letter-spacing:.5px}
+  .navbar .back-btn{background:#fff;color:#1239b9;padding:8px 18px;border-radius:20px;font-weight:800;text-decoration:none;font-size:14px}
+  .navbar .back-btn:hover{background:#eef2ff}
+  .wrap{max-width:600px;margin:0 auto;padding:30px 20px 60px}
+  .card{background:#fff;border-radius:16px;padding:28px;box-shadow:0 4px 20px rgba(0,0,0,.06)}
+  .card h2{font-size:22px;margin-bottom:20px;text-align:center}
+  /* Avatar */
+  .avatar-wrap{text-align:center;margin-bottom:22px}
+  .avatar{width:120px;height:120px;border-radius:50%;background:#ffd9b3;color:#1239b9;display:inline-flex;align-items:center;justify-content:center;font-size:54px;font-weight:900;border:3px solid #fff;box-shadow:0 4px 20px rgba(18,57,185,.2);overflow:hidden}
+  .avatar img{width:100%;height:100%;object-fit:cover}
+  .change-pic{display:inline-block;margin-top:12px;background:#eef2ff;color:#1239b9;padding:8px 18px;border-radius:20px;font-weight:800;font-size:13px;cursor:pointer}
+  /* Inputs */
+  label{font-weight:700;font-size:14px;display:block;margin:16px 0 6px}
+  input[type="text"],input[type="email"],input[type="tel"],textarea{width:100%;padding:12px 14px;border:1px solid #ddd;border-radius:10px;font-size:15px;outline:none;background:#fafafa}
+  input:focus,textarea:focus{border-color:#1239b9;background:#fff}
+  textarea{resize:vertical;min-height:70px}
+  .hint{font-size:12px;color:#888;margin-top:4px}
+  /* Buttons */
+  .save-btn{width:100%;background:#1239b9;color:#fff;border:none;padding:14px;border-radius:12px;font-weight:800;font-size:16px;cursor:pointer;margin-top:26px}
+  .save-btn:hover{background:#0e2f9e}
+  .cancel{display:block;text-align:center;margin-top:14px;color:#666;text-decoration:none;font-weight:600;font-size:14px}
+</style>
+</head>
+<body>
+
+<!-- 🔵 NAVBAR - Back mathram -->
+<div class="navbar">
+  <div class="logo">PrismLive</div>
+  <a href="/profile" class="back-btn">← Back</a>
+</div>
+
+<div class="wrap">
+  <div class="card">
+    <h2>Edit Profile</h2>
+
+    <form action="{{ url_for('edit_profile') }}" method="POST" enctype="multipart/form-data">
+
+      <!-- Profile Photo -->
+      <div class="avatar-wrap">
+        <div class="avatar" id="previewAvatar">
+          {% if user.profile_pic %}
+            <img src="{{ user.profile_pic if user.profile_pic.startswith(('http://', 'https://', '/')) else '/static/uploads/' ~ user.profile_pic }}" id="previewImg" alt="Profile photo">
+          {% else %}
+            <span id="previewLetter">{{ user.name[0] | upper }}</span>
+          {% endif %}
+        </div>
+        <br>
+        <input type="file" id="picInput" name="profile_pic" accept="image/*" style="display:none" onchange="previewPic(this)">
+        <label for="picInput" class="change-pic">📸 Change Photo</label>
+      </div>
+
+      <label>Name</label>
+      <input type="text" name="name" value="{{ user.name }}" placeholder="Your name" required>
+
+      <label>Bio</label>
+      <textarea name="bio" placeholder="🎵 Music | PrismLive Creator">{{ user.bio if user.bio else '' }}</textarea>
+
+      <label>Email</label>
+      <input type="email" name="email" value="{{ user.email }}" placeholder="Email" readonly>
+      <div class="hint">Email maattanam enkil paranju - ippo maattilla</div>
+
+      <label>Phone</label>
+      <input type="tel" name="phone" value="{{ user.phone if user.phone else '' }}" placeholder="Phone number">
+
+      <button type="submit" class="save-btn">💾 Save Changes</button>
+      <a href="/profile" class="cancel">Cancel</a>
+
+    </form>
+  </div>
+</div>
+
+<script>
+function previewPic(input){
+  if(input.files && input.files[0]){
+    var reader = new FileReader();
+    reader.onload = function(e){
+      var box = document.getElementById('previewAvatar');
+      box.innerHTML = '<img src="'+e.target.result+'" id="previewImg">';
+    }
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+</script>
+</body>
+</html>

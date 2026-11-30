@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: prismlive
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --worker-class gthread --threads 100 --bind 0.0.0.0:$PORT app:app
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      - key: SECRET_KEY
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "1"
+      - key: DATABASE_PATH
+        value: /var/data/prismlive.db
+      - key: UPLOAD_FOLDER
+        value: /var/data/uploads
+    disk:
+      name: prismlive-data
+      mountPath: /var/data
+      sizeGB: 1
