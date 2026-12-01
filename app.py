@@ -37,7 +37,7 @@ socketio = SocketIO(app, cors_allowed_origins=None, async_mode="threading", logg
 online_users = {}
 presence_lock = threading.Lock()
 
-# ===== GOOGLE OAUTH - orennam mathi =====
+# ===== GOOGLE OAUTH =====
 oauth = OAuth(app)
 google = oauth.register(
     name='google',
@@ -50,6 +50,7 @@ google = oauth.register(
 POSTS_FILE = str(BASE_DIR / 'posts.json')
 ALLOWED_IMAGE_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif'}
 ALLOWED_VIDEO_EXTENSIONS = {'mp4', 'mov', 'webm', 'mkv', 'avi'}
+
 def load_posts():
     try:
         with open(POSTS_FILE, encoding="utf-8") as file:
@@ -91,7 +92,6 @@ def initialize_database():
             author_email TEXT,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )""")
-
         db.execute("""CREATE TABLE IF NOT EXISTS subscription_plans (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT,
@@ -102,7 +102,6 @@ def initialize_database():
             active INTEGER NOT NULL DEFAULT 1,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )""")
-        # Migrate older content tables without deleting existing posts.
         plan_columns = {row[1] for row in db.execute("PRAGMA table_info(subscription_plans)").fetchall()}
         if "duration" not in plan_columns:
             db.execute("ALTER TABLE subscription_plans ADD COLUMN duration TEXT NOT NULL DEFAULT 'month'")
@@ -227,14 +226,12 @@ def profile():
                  "bio": user.get("bio") or "Creative Member | PrismLive Creator",
                  "phone": user.get("phone") or "Not added",
                  "initial": full_name[0].upper()})
-
     with get_db() as db:
         rows = db.execute("""SELECT * FROM contents
             WHERE user_id = ? OR (user_id IS NULL AND lower(coalesce(author_email,'')) = ?)
             ORDER BY id DESC""", (user_id, email)).fetchall()
         contents = [dict(row) for row in rows]
         def get_all(table):
-            # These optional tables are not part of every PrismLive database version.
             try:
                 return [dict(r) for r in db.execute(f"SELECT * FROM {table} WHERE user_id=?", (user_id,)).fetchall()]
             except Exception:
@@ -242,7 +239,6 @@ def profile():
         programs, enrollments = get_all("programs"), get_all("enrollments")
         payments, certificates = get_all("payments"), get_all("certificates")
         gallery = get_all("gallery_images")
-
     posts = load_posts()
     legacy_posts = [p for p in posts if isinstance(p, dict) and (p.get("user_id") is None or str(p.get("user_id")) == str(user_id))]
     photos, videos, user_links = [], [], []
@@ -253,7 +249,7 @@ def profile():
         if item.get("video"):
             videos.append({**item, "video": item["video"]})
         if item.get("link"):
-            user_links.append({"title": item.get("title") or "Shared link", "url": item["link"]})
+            user_links.append({"title": item.get("title") or "Shared link", "url": item.get("link")})
     for item in legacy_posts:
         kind = (item.get("type") or "image").lower()
         media_path = item.get("photo") or item.get("filename") or item.get("file") or item.get("image") or item.get("image_url") or ""
@@ -318,7 +314,6 @@ def edit_profile():
     return render_template('prismlive_profile_edit_page.html', user=user)
 
 def _save_uploaded_media(upload):
-    """Validate and store an uploaded image/video; return (public URL, media type)."""
     if not upload or not upload.filename:
         return "", ""
     safe_name = secure_filename(upload.filename)
@@ -341,13 +336,11 @@ def _save_uploaded_media(upload):
     upload.save(Path(app.config["UPLOAD_FOLDER"]) / filename)
     return f"/uploads/{filename}", media_type
 
-
 def _valid_external_url(value):
     if not value:
         return True
     parsed = urlparse(value)
     return parsed.scheme in ("http", "https") and bool(parsed.netloc)
-
 
 @app.route("/add-content", methods=["GET", "POST"])
 @login_required
@@ -359,7 +352,6 @@ def add_content():
         image_url = request.form.get("image_url", "").strip()[:2048]
         category = request.form.get("category", "Other").strip()[:80] or "Other"
         media_file = request.files.get("media") or request.files.get("photo") or request.files.get("file")
-        # The profile's quick-add photo form intentionally sends only a file.
         quick_photo = bool(media_file and media_file.filename and not title and not description and not link and not image_url)
         if not quick_photo and not title:
             flash("Please enter a content title.", "error")
@@ -396,7 +388,6 @@ def add_content():
         return redirect(url_for("profile"))
     return render_template("prismlive_edit_add_content_page.html")
 
-
 @app.route('/upload', methods=['POST'])
 @login_required
 def upload():
@@ -416,6 +407,81 @@ def upload():
         return jsonify({"success": True, "url": media_url, "type": media_type}), 201
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
+
+# ===== MERGED API - 2nd file il ninnu eduthathu, DB + posts.json use cheyyunnu =====
+@app.get("/api/photos")
+@login_required
+def api_get_photos():
+    user = current_user()
+    with get_db() as db:
+        rows = db.execute("SELECT id, title, photo FROM contents WHERE user_id=? AND photo!='' AND photo IS NOT NULL ORDER BY id DESC", (user["id"],)).fetchall()
+    photos = [{"id": r["id"], "photo": r["photo"], "url": r["photo"], "title": r["title"]} for r in rows]
+    for p in load_posts():
+        if isinstance(p, dict) and str(p.get("user_id")) == str(user["id"]) and p.get("photo"):
+            photos.append({"id": p.get("id"), "photo": p["photo"], "url": p["photo"], "title": p.get("title")})
+    return jsonify(photos)
+
+@app.post("/api/photos")
+@login_required
+def api_upload_photo():
+    upload_file = request.files.get('photo') or request.files.get('file') or request.files.get('media')
+    if not upload_file or not upload_file.filename:
+        return jsonify({"error": "No file"}), 400
+    try:
+        media_url, media_type = _save_uploaded_media(upload_file)
+        user = current_user()
+        with get_db() as db:
+            cur = db.execute("""INSERT INTO contents (title, category, description, link, photo, video, author_name, author_email, user_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                ("Photo", "Other", "", "", media_url if media_type=="image" else "", media_url if media_type=="video" else "",
+                 session.get("user_name","User"), user.get("email",""), user["id"]))
+            new_id = cur.lastrowid
+        return jsonify({"id": new_id, "photo": media_url, "url": media_url, "success": True}), 201
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+@app.delete("/api/photos/<photo_id>")
+@login_required
+def api_delete_photo_by_id(photo_id):
+    user = current_user()
+    with get_db() as db:
+        db.execute("DELETE FROM contents WHERE id=? AND user_id=?", (photo_id, user["id"]))
+    posts = [p for p in load_posts() if str(p.get("id")) != str(photo_id)]
+    save_posts(posts)
+    return jsonify({"success": True})
+
+@app.get("/api/links")
+@login_required
+def api_get_links():
+    user = current_user()
+    with get_db() as db:
+        rows = db.execute("SELECT id, title, link FROM contents WHERE user_id=? AND link!='' AND link IS NOT NULL ORDER BY id DESC", (user["id"],)).fetchall()
+    return jsonify([{"id": r["id"], "title": r["title"] or "Shared link", "url": r["link"]} for r in rows])
+
+@app.post("/api/links")
+@login_required
+def api_add_link():
+    body = request.get_json(silent=True) or {}
+    title = (body.get("title") or "").strip()[:180]
+    url = (body.get("url") or body.get("link") or "").strip()[:2048]
+    if not url or not _valid_external_url(url):
+        return jsonify({"error": "Enter a valid link beginning with https://"}), 400
+    user = current_user()
+    with get_db() as db:
+        cur = db.execute("""INSERT INTO contents (title, category, description, link, photo, video, author_name, author_email, user_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (title or "Shared link", "Other", "", url, "", "",
+             session.get("user_name","User"), user.get("email",""), user["id"]))
+        new_id = cur.lastrowid
+    return jsonify({"id": new_id, "title": title or "Shared link", "url": url, "success": True}), 201
+
+@app.delete("/api/links/<link_id>")
+@login_required
+def api_delete_link_by_id(link_id):
+    user = current_user()
+    with get_db() as db:
+        db.execute("DELETE FROM contents WHERE id=? AND user_id=?", (link_id, user["id"]))
+    return jsonify({"success": True})
 
 # ===== GOOGLE LOGIN =====
 @app.route('/login/google')
@@ -566,7 +632,6 @@ def _send_password_reset_email(recipient, reset_url):
             server.login(username, password)
             server.send_message(message)
 
-
 @app.route("/forgot-password", methods=["GET", "POST"])
 def forgot_password():
     if request.method == "POST":
@@ -596,7 +661,6 @@ def forgot_password():
         flash("If that email is registered, a password reset link has been sent.", "success")
         return redirect(url_for("login"))
     return render_template("prismlive_forgot_password_page.html")
-
 
 @app.route("/reset-password/<token>", methods=["GET", "POST"])
 def reset_password(token):
@@ -822,7 +886,6 @@ def admin_set_user_active(target_id):
 def uploaded_media(filename):
     return send_from_directory(app.config["UPLOAD_FOLDER"], filename)
 
-
 @app.get("/images/<path:filename>")
 def legacy_images(filename):
     return send_from_directory(BASE_DIR / "static" / "images", filename)
@@ -842,6 +905,48 @@ def legacy_page(page):
     if candidate.is_file() and filename.startswith("prismlive_"):
         return render_template(filename)
     return render_template("404.html"), 404
+
+# ===== MERGED DELETE - orennam mathi, randu version um support cheyyum =====
+@app.route('/delete-photo', methods=['POST'])
+@login_required
+def delete_photo():
+    req = request.get_json(silent=True) or {}
+    photo_to_delete = req.get('photo') or req.get('url')
+    photo_id = req.get('id')
+    user = current_user()
+    with get_db() as db:
+        if photo_id:
+            try:
+                db.execute("DELETE FROM contents WHERE id=? AND user_id=?", (photo_id, user["id"]))
+            except Exception:
+                pass
+        elif photo_to_delete:
+            db.execute("DELETE FROM contents WHERE photo=? AND user_id=?", (photo_to_delete, user["id"]))
+    posts = load_posts()
+    posts = [p for p in posts if p.get('photo') != photo_to_delete and str(p.get('id')) != str(photo_id)]
+    save_posts(posts)
+    if photo_to_delete:
+        try:
+            file_path = Path('static') / str(photo_to_delete).lstrip('/')
+            if file_path.exists():
+                file_path.unlink()
+        except Exception:
+            pass
+    return jsonify({'success': True})
+
+@app.route('/delete-link', methods=['POST'])
+@login_required
+def delete_link():
+    req = request.get_json(silent=True) or {}
+    url_to_delete = req.get('url') or req.get('link')
+    link_id = req.get('id')
+    user = current_user()
+    with get_db() as db:
+        if link_id:
+            db.execute("DELETE FROM contents WHERE id=? AND user_id=?", (link_id, user["id"]))
+        elif url_to_delete:
+            db.execute("DELETE FROM contents WHERE link=? AND user_id=?", (url_to_delete, user["id"]))
+    return jsonify({'success': True})
 
 @socketio.on("connect")
 def socket_connect(auth=None):
@@ -895,7 +1000,7 @@ def socket_send_message(data):
     socketio.emit("new_message", payload, room=f"user_{recipient_id}")
     emit("new_message", payload)
 
-# ===== AI CHAT - nee paranjal add cheyyam, ippo oru simple version =====
+# ===== AI CHAT =====
 @app.post("/api/ai-chat")
 def ai_chat_api():
     import requests
