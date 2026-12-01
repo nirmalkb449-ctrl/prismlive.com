@@ -1042,7 +1042,7 @@ def ai_chat_api():
     except (KeyError, IndexError, TypeError, ValueError, requests.RequestException):
         app.logger.exception("AI chat request failed")
         return jsonify({"error": "AI failed. Please try again."}), 502
-
+ 
 initialize_database()
 
 if __name__ == "__main__":
