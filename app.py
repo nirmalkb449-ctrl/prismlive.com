@@ -754,7 +754,7 @@ def payment():
     upi_id = os.environ.get("UPI_ID", "").strip()
     payee = os.environ.get("UPI_PAYEE_NAME", "PrismLive").strip()
     upi_link = ""
-    plan_id = request.form.get("plan_id") or request.args.get("plan_id") or session.get("selected_plan_id")
+    plan_id = request.form.get("plan_id") if request.method == "POST" else request.args.get("plan_id")
     try:
         plan_id = int(plan_id)
     except (TypeError, ValueError):
