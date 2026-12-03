@@ -572,6 +572,8 @@ def login():
                 full_name = u.get('full_name') or u.get('name') or email.split('@')[0]
             session['user_name'] = full_name
             session['user_pic'] = u.get('profile_pic') or u.get('photo') or ''
+            # Save user role in session for admin access check
+            session['role'] = user['role']
             if user["role"] in ("admin", "superadmin"):
                 return redirect(url_for("admin_dashboard"))
             target = request.args.get("next", "")

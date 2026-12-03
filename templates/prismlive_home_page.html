@@ -721,8 +721,13 @@
     </div>
 
    <a href="prismlive_profile_page.html" style="display:flex; align-items:center; gap:14px; padding:12px 14px; text-decoration:none; color:#222; font-size:16px; border-radius:10px;">👤 My Profile</a>
-<a href="prismlive_program_page.html" style="display:flex; align-items:center; gap:14px; padding:12px 14px; text-decoration:none; color:#222; font-size:16px; border-radius:10px;">📁 My Programs</a>
-    <a href="#" onclick="event.preventDefault(); document.getElementById('nav-logout-form').submit();" style="display:flex; align-items:center; gap:14px; padding:12px 14px; text-decoration:none; color:#222; font-size:16px; border-radius:10px;">➡️ Log out</a>
+   {% if session.get('role') == 'superadmin' %}
+   <a href="{{ url_for('admin_dashboard') }}" style="display:flex; align-items:center; gap:14px; padding:12px 14px; text-decoration:none; color:#111;"><span style="font-size:18px;">⚙️</span> Dashboard</a>
+   {% endif %}
+   {% if session.get('role') != 'superadmin' %}
+   <a href="prismlive_program_page.html" style="display:flex; align-items:center; gap:14px; padding:12px 14px; text-decoration:none; color:#222; font-size:16px; border-radius:10px;">📁 My Programs</a>
+   {% endif %}
+   <a href="#" onclick="event.preventDefault(); document.getElementById('nav-logout-form').submit();" style="display:flex; align-items:center; gap:14px; padding:12px 14px; text-decoration:none; color:#222; font-size:16px; border-radius:10px;">➡️ Log out</a>
 
   </div>
 </div>
