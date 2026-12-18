@@ -19,6 +19,22 @@
 {% if user.role == 'superadmin' %}
 <section class="panel"><h2>User and admin accounts</h2><p class="hint">Only the Super Admin can grant or remove the Admin role or disable accounts. The Super Admin role is not assignable from this screen.</p><div class="tablewrap"><table><thead><tr><th>User</th><th>Role</th><th>Status</th><th>Access controls</th></tr></thead><tbody>{% for u in users %}<tr><td>{{ u.first_name }} {{ u.last_name }}<br><span class="meta">{{ u.email }}</span></td><td>{{ u.role }}</td><td>{{ 'Active' if u.is_active else 'Disabled' }}</td><td>{% if u.role != 'superadmin' %}<form class="inlineform" method="post" action="{{ url_for('admin_set_user_role', target_id=u.id) }}"><select name="role"><option value="user" {% if u.role == 'user' %}selected{% endif %}>User</option><option value="admin" {% if u.role == 'admin' %}selected{% endif %}>Admin</option></select><button class="btn light" type="submit">Save role</button></form><form class="inlineform" method="post" action="{{ url_for('admin_set_user_active', target_id=u.id) }}" style="margin-top:7px"><input type="hidden" name="active" value="{{ 0 if u.is_active else 1 }}"><button class="btn light" type="submit">{{ 'Disable' if u.is_active else 'Activate' }}</button></form>{% else %}<span class="meta">Protected owner account</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div></section>
 <section class="panel"><h2>Contact inbox</h2>{% if not contacts %}<p class="hint">No contact messages received yet.</p>{% endif %}{% for c in contacts %}<article class="contact"><b>{{ c.subject }}</b><div class="meta">{{ c.name }} · {{ c.email }} · {{ c.created_at }}</div><p>{{ c.message }}</p></article>{% endfor %}</section>
+
+<section class="panel">
+  <h2>Super Admin Profile</h2>
+  <p class="hint">Prism Live profile photo ivide ninnu maattaam. Logout cheythaalum maarilla.</p>
+  
+  {% if user.profile_pic %}
+    <img src="{{ url_for('static', filename='uploads/' + user.profile_pic.split('/')[-1]) }}" 
+         style="width:90px; height:90px; border-radius:50%; object-fit:cover; margin:10px 0;">
+  {% endif %}
+  
+  <form method="POST" action="{{ url_for('admin_profile') }}" enctype="multipart/form-data">
+    <input type="text" name="username" value="{{ user.username }}" placeholder="Name">
+    <input type="file" name="profile_pic" accept="image/*">
+    <button type="submit">Save Profile</button>
+  </form>
+</section>
 {% endif %}
 </div><p class="hint">Security note: approval records a decision; it does not automatically change arbitrary HTML, Python, CSS, or server settings. Connect each approved request to a specific, validated content-management action before publishing.</p>
 </main></body></html>
