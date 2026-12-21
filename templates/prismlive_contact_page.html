@@ -943,12 +943,10 @@
 
         </div>
 
-        <a href="prismlive_chat_page.html"
-           class="support-button">
+        <button onclick="showUpgradePopup()" class="support-button">
+    Start a Conversation
+</button>
 
-            Start a Conversation
-
-        </a>
 
     </section>
 
@@ -1073,8 +1071,26 @@
 document.getElementById('menuBtn').onclick = () => {
   document.querySelector('.nav-menu').classList.toggle('open');
 }
+
+function showUpgradePopup() {
+  document.getElementById('upgradePopup').style.display = 'flex';
+}
+function closeUpgradePopup() {
+  document.getElementById('upgradePopup').style.display = 'none';
+}
 </script>
 
+<!-- Upgrade Popup - START -->
+<div id="upgradePopup" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center;">
+  <div style="background:white; padding:30px; border-radius:16px; max-width:400px; width:90%; text-align:center; position:relative;">
+    <span onclick="closeUpgradePopup()" style="position:absolute; top:10px; right:15px; font-size:22px; cursor:pointer;">&times;</span>
+    <h2>Upgrade to Pro</h2>
+    <p>You need the Pro version to start a conversation.</p>
+    <button onclick="window.location.href='subscription'" style="background:#0b6db3; color:white; border:none; padding:12px 25px; border-radius:8px; font-size:16px; cursor:pointer; margin-top:10px;">Upgrade Now</button>
+    <br><br>
+    <a href="#" onclick="closeUpgradePopup(); return false;" style="color:#666; font-size:14px;">Maybe Later</a>
+  </div>
+</div>
+<!-- Upgrade Popup - END -->
 
 </body>
-</html>

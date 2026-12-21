@@ -1050,6 +1050,7 @@ def ai_chat_api():
         return jsonify({"error": "Message is too long (maximum 4,000 characters)."}), 400
     gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
     groq_key = os.environ.get("GROQ_API_KEY", "").strip()
+    
     try:
         if gemini_key:
             model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
