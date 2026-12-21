@@ -30,7 +30,7 @@
   {% endif %}
   
   <form method="POST" action="{{ url_for('admin_profile') }}" enctype="multipart/form-data">
-    <input type="text" name="username" value="{{ user.username }}" placeholder="Name">
+    <input type="text" name="username" value="{{ user.first_name }}" placeholder="Name">
     <input type="file" name="profile_pic" accept="image/*">
     <button type="submit">Save Profile</button>
   </form>

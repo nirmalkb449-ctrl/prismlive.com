@@ -559,39 +559,39 @@ def register():
 
 @app.context_processor
 def inject_super_admin():
-    db = get_db()
-    admin = db.execute(
-        "SELECT username, profile_pic FROM users WHERE role='superadmin' LIMIT 1"
-    ).fetchone()
+    with get_db() as db:
+        cur = db.cursor()
+        cur.execute("SELECT first_name, last_name, profile_pic FROM users WHERE role='superadmin' LIMIT 1")
+        admin = cur.fetchone()
     return dict(super_admin=admin)
 
-@app.route('/admin/profile', methods=['GET', 'POST'])
+@app.route('/admin/profile', methods=['POST'])
 def admin_profile():
     if 'user_id' not in session:
         return redirect(url_for('login'))
     
-    db = get_db()
-    admin = db.execute("SELECT * FROM users WHERE id=?", (session['user_id'],)).fetchone()
+    username = request.form.get('username', '').strip()
+    file = request.files.get('profile_pic')
     
-    if request.method == 'POST':
-        username = request.form.get('username', '').strip()
-        file = request.files.get('profile_pic')
+    with get_db() as db:
+        cur = db.cursor()
+        cur.execute("SELECT * FROM users WHERE id=?", (session['user_id'],))
+        admin = cur.fetchone()
         profile_pic = admin['profile_pic']
         
         if file and file.filename:
             saved_path, media_type = _save_uploaded_media(file)
-            # saved_path il uploads/ undenkil athu kalayu, filename mathram edukku
             profile_pic = saved_path.split('/')[-1]
         
-        db.execute("UPDATE users SET username=?, profile_pic=? WHERE id=?",
-                   (username, profile_pic, session['user_id']))
+        cur.execute("UPDATE users SET first_name=?, profile_pic=? WHERE id=?",
+            (username, profile_pic, session['user_id']))
         db.commit()
-        session['username'] = username
-        session['user_pic'] = profile_pic
-        flash('Super Admin profile updated!', 'success')
-        return redirect(url_for('admin_profile'))
     
-    return render_template('admin_dashboard.html', admin=admin)
+    session['username'] = username
+    session['user_pic'] = profile_pic
+    flash('Super Admin profile updated!', 'success')
+    return redirect(url_for('admin_dashboard'))
+
 
 @app.route("/login", methods=["GET", "POST"])
 def login():

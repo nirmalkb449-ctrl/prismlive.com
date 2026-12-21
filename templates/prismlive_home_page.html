@@ -712,10 +712,10 @@
   <div id="profileMenu" style="display:none; position:absolute; right:0; top:52px; background:#fdfdfd; border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,0.25); min-width:260px; overflow:hidden; z-index:999; padding:14px 10px;">
     
     <div style="display:flex; align-items:center; gap:12px; padding:8px 12px 16px 12px;">
-      {% if user_pic %}
+      {% if super_admin and super_admin.profile_pic %}
         <img src="{{ url_for('static', filename='uploads/' + super_admin.profile_pic.split('/')[-1]) }}" 
      style="width:36px; height:36px; border-radius:50%; object-fit:cover;">
-<span>{{ super_admin.username }}</span>
+<span>{{ super_admin.first_name }} </span>
       {% else %}
         <span style="width:52px; height:52px; border-radius:50%; background:#0d75ca; color:rgb(146, 145, 145); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:28px; text-transform:lowercase;">
           {{ user_name[0]}}
