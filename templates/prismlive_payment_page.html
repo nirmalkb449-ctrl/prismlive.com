@@ -26,27 +26,33 @@ button,.paylink{display:block;width:100%;margin-top:16px;padding:14px;border:0;b
 {% with messages = get_flashed_messages(with_categories=true) %}
 {% for category, message in messages %}<div class="flash">{{ message }}</div>{% endfor %}
 {% endwith %}
+{% if not upi_link %}
 <form method="post" action="{{ url_for('payment', plan=plan.id) }}">
 <input type="hidden" name="plan_id" value="{{ plan.id }}">
 <label for="amount">Payment amount (INR ₹)</label>
 <input id="amount" name="amount" type="number" min="1" max="100000" step="0.01" placeholder="e.g. 500.00" value="{{ amount }}" required>
 <button type="submit">Continue to UPI</button>
+</form>
+{% endif %}
+
 {% if qr_base64 %}
 <div style="text-align:center; margin:20px 0; background:white; padding:15px; border-radius:12px;">
-  <p><b>Laptop il aanel QR scan cheythu pay cheyyu</b></p>
-  <img src="data:image/png;base64,{{ qr_base64 }}" width="220" height="220">
-  <p>Amount: ₹{{ amount }}</p>
+<p><b>If you are on a laptop, scan the QR code to pay</b></p>
+<img src="data:image/png;base64,{{ qr_base64 }}" width="220" height="220">
+<p>Amount: ₹{{ amount }}</p>
 </div>
 {% endif %}
-</form>
+
 {% if upi_link %}
-<div class="upi-box"><strong>Payee:</strong> {{ payee }}<br><strong>UPI ID:</strong> {{ upi_id }}<br><strong>Amount:</strong> ₹{{ amount }}</div>
+<div class="upi-box"><strong>Payee:</strong> {{ payee }}<br><strong>UPI ID:</strong> {{ upi_id }}<br><strong>Amount:</strong> ₹{{ amount }}<br>
 <a class="paylink" href="{{ upi_link }}">Open UPI payment app</a>
+</div>
 {% endif %}
-<form action="/payment/confirm" method="POST" style="margin-top:20px;">
-  <button type="submit" style="width:100%;padding:14px;background:#1574c2;color:#fff;border:none;border-radius:12px;font-weight:700;font-size:16px;">
-    ✅ I Have Paid - Activate My Plan
-  </button>
+
+<form id="paidForm" action="/payment/confirm" method="POST" style="margin-top:20px;display:none;">
+<button type="submit" style="width:100%;padding:14px;background:#1574c2;color:#fff;border:none;border-radius:12px;font-weight:700;">
+✅ I Have Paid - Activate My Plan
+</button>
 </form>
 <div class="notice"><strong>Payment verification:</strong> This page only creates a UPI payment intent. It does not confirm receipt or automatically mark an order as paid. For production payments, integrate a payment provider with signed server-side webhooks and verify transactions before granting access. Never ask customers to share their UPI PIN or OTP.</div>
 </main>
@@ -67,6 +73,20 @@ button,.paylink{display:block;width:100%;margin-top:16px;padding:14px;border:0;b
         setTimeout(function(){ payForm.submit(); }, 2500);
       }
     });
+  }
+</script>
+
+<script>
+  var upiLink = document.querySelector('.paylink');
+  var paidForm = document.getElementById('paidForm');
+  if(upiLink && paidForm){
+    upiLink.addEventListener('click', function(){
+      setTimeout(function(){ paidForm.style.display = 'block'; }, 8000);
+    });
+  }
+  // QR scan cheythu pay cheyyunnavarkku - QR vannal thanne 15 sec kazhinju button kaanikku
+  if(paidForm && document.querySelector('img[src*="base64"]')){
+    setTimeout(function(){ paidForm.style.display = 'block'; }, 15000);
   }
 </script>
 </body></html>
