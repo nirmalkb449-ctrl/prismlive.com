@@ -656,21 +656,23 @@
 
 <body>
 
-    <!-- {% if logged_in %}
-    <a class="side-chat-link" href="{{ url_for('chat') }}" aria-label="Open live chat" title="Live chat">
-        <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-4 2 1.2-4A7.5 7.5 0 1 1 21 11.5Z"/><path d="M8 11h8M8 14h5"/></svg><span>Live chat</span>
-    </a>
-    {% endif %} -->
-
     {% with messages = get_flashed_messages(with_categories=true) %}
   {% if messages %}
     {% for category, msg in messages %}
-      <div style="background:#155ecc;color:#fff;padding:14px;text-align:center;font-weight:600;position:fixed;top:0;left:0;right:0;z-index:9999;">
+      <div id="flashMsg" style="background:#22c55e;color:#fff;padding:14px;text-align:center;font-weight:600;position:fixed;top:0;left:0;right:0;z-index:9999;">
         🎉 {{ msg }}
       </div>
     {% endfor %}
   {% endif %}
 {% endwith %}
+
+<script>
+  // 2 second kazhinjal flash message auto poyakum
+  setTimeout(function(){
+    var f = document.getElementById('flashMsg');
+    if(f){ f.style.display = 'none'; }
+  }, 2000);
+</script>
 
 
 <div class="website">
