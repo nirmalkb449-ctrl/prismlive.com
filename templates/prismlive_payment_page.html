@@ -49,4 +49,24 @@ button,.paylink{display:block;width:100%;margin-top:16px;padding:14px;border:0;b
   </button>
 </form>
 <div class="notice"><strong>Payment verification:</strong> This page only creates a UPI payment intent. It does not confirm receipt or automatically mark an order as paid. For production payments, integrate a payment provider with signed server-side webhooks and verify transactions before granting access. Never ask customers to share their UPI PIN or OTP.</div>
-</main></body></html>
+</main>
+
+<!-- Plan Active Toast - click cheytha appo thanne varum -->
+<div id="planActiveToast" style="display:none;background:#22c55e;color:#fff;padding:16px;text-align:center;font-weight:700;font-size:17px;position:fixed;top:0;left:0;right:0;z-index:9999;">
+  🎉 Your plan active! Enjoy your experience!
+</div>
+
+<script>
+  var payForm = document.querySelector('form[action="/payment/confirm"]');
+  if(payForm){
+    payForm.addEventListener('submit', function(e){
+      if(!payForm.dataset.clicked){
+        e.preventDefault();
+        payForm.dataset.clicked = "1";
+        document.getElementById('planActiveToast').style.display = 'block';
+        setTimeout(function(){ payForm.submit(); }, 2500);
+      }
+    });
+  }
+</script>
+</body></html>
