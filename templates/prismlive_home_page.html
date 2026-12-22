@@ -656,24 +656,7 @@
 
 <body>
 
-    {% with messages = get_flashed_messages(with_categories=true) %}
-  {% if messages %}
-    {% for category, msg in messages %}
-      <div id="flashMsg" style="background:#22c55e;color:#fff;padding:14px;text-align:center;font-weight:600;position:fixed;top:0;left:0;right:0;z-index:9999;">
-        🎉 {{ msg }}
-      </div>
-    {% endfor %}
-  {% endif %}
-{% endwith %}
-
-<script>
-  // 2 second kazhinjal flash message auto poyakum
-  setTimeout(function(){
-    var f = document.getElementById('flashMsg');
-    if(f){ f.style.display = 'none'; }
-  }, 2000);
-</script>
-
+  
 
 <div class="website">
     <!-- =========================
